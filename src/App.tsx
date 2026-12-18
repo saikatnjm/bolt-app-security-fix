@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import BookingPage from '@/pages/BookingPage';
-import AdminPage from '@/pages/AdminPage';
+import AdminGate from '@/pages/AdminGate';
 
 function getPath(): string {
   return window.location.pathname;
@@ -16,7 +16,7 @@ export default function App() {
   }, []);
 
   if (path.startsWith('/admin')) {
-    return <AdminPage />;
+    return <AdminGate />;
   }
   return <BookingPage />;
 }

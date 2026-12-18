@@ -49,14 +49,13 @@ export default function BookingPage() {
     let cancelled = false;
     setLoadingSlots(true);
     setSlot('');
+    // Only the taken time slots come back; customer names and phones stay private.
     supabase
-      .from('bookings')
-      .select('time_slot')
-      .eq('booking_date', date)
-      .eq('status', 'booked')
-      .then(({ data }) => {
+      .rpc('booked_slots', { day: date })
+      .then(({ data, error: slotsError }) => {
         if (cancelled) return;
-        setTakenSlots(new Set((data ?? []).map((b) => b.time_slot)));
+        if (slotsError) setError('Could not load free times. Please refresh the page.');
+        setTakenSlots(new Set(((data ?? []) as { time_slot: string }[]).map((b) => b.time_slot)));
         setLoadingSlots(false);
       });
     return () => {
@@ -81,23 +80,21 @@ export default function BookingPage() {
     }
 
     setSubmitting(true);
-    const { data, error: insertError } = await supabase
-      .from('bookings')
-      .insert({
-        service_id: selectedService.id,
-        service_name: selectedService.name,
-        service_price: selectedService.price,
-        booking_date: date,
-        time_slot: slot,
-        customer_name: name.trim(),
-        customer_phone: phoneDigits,
-      })
-      .select()
-      .maybeSingle();
+    const booking = {
+      service_id: selectedService.id,
+      service_name: selectedService.name,
+      service_price: selectedService.price,
+      booking_date: date,
+      time_slot: slot,
+      customer_name: name.trim(),
+      customer_phone: phoneDigits,
+    };
+    // No .select() here: the public key may add a booking but not read bookings back.
+    const { error: insertError } = await supabase.from('bookings').insert(booking);
 
     setSubmitting(false);
 
-    if (insertError || !data) {
+    if (insertError) {
       setError(
         insertError?.code === '23505'
           ? 'Sorry, that time was just taken. Please pick another slot.'
@@ -105,7 +102,7 @@ export default function BookingPage() {
       );
       return;
     }
-    setConfirmed(data);
+    setConfirmed({ ...booking, id: '', status: 'booked', created_at: new Date().toISOString() });
   }
 
   if (confirmed) {
@@ -169,7 +166,7 @@ export default function BookingPage() {
             </div>
             <div>
               <p className="text-base font-semibold leading-tight tracking-tight text-stone-900">
-                Chaya Salon
+                Willow Hair Studio
               </p>
               <p className="text-xs leading-tight text-stone-500">Book your visit</p>
             </div>
@@ -449,7 +446,7 @@ export default function BookingPage() {
 
       <footer className="border-t border-stone-200 bg-white py-6">
         <p className="text-center text-sm text-stone-400">
-          Chaya Salon · Open Mon–Sat · Walk-ins welcome when slots are free
+          Willow Hair Studio · Open Mon–Sat · Walk-ins welcome when slots are free
         </p>
       </footer>
     </div>

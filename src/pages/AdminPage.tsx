@@ -19,7 +19,7 @@ function isPast(booking: Booking): boolean {
   return dt.getTime() < Date.now();
 }
 
-export default function AdminPage() {
+export default function AdminPage({ onSignOut }: { onSignOut: () => void }) {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -97,7 +97,7 @@ export default function AdminPage() {
             </div>
             <div>
               <p className="text-base font-semibold leading-tight tracking-tight text-stone-900">
-                Chaya Salon
+                Willow Hair Studio
               </p>
               <p className="text-xs leading-tight text-stone-500">Owner dashboard</p>
             </div>
@@ -108,6 +108,13 @@ export default function AdminPage() {
           >
             <ChevronLeft className="h-4 w-4" /> Booking page
           </a>
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="rounded-full px-4 py-2 text-sm font-medium text-stone-500 transition-colors hover:bg-stone-100 hover:text-stone-900"
+          >
+            Sign out
+          </button>
         </div>
       </header>
 
